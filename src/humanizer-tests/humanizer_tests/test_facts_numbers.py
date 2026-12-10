@@ -2,10 +2,10 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'src'))
+
 from humanizer_metrics.facts import diff_facts, facts_verdict
 
 class NumericFactsTests(unittest.TestCase):
@@ -63,11 +63,17 @@ class NumericFactsTests(unittest.TestCase):
         short = diff_facts('Пекарня «Колос» открыта.', 'Пекарня открыта.')
         self.assertFalse([x for x in short.lost if x.startswith('цитата:')])
     def test_empty_before_json(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp)/'before';p.write_text('')
-            r=subprocess.run([sys.executable,str(ROOT/'scripts/scan.py'),'-','--before',str(p),'--json'],input='Цена 5 рублей.',text=True,encoding='utf-8',capture_output=True)
-            self.assertNotIn('Traceback',r.stderr)
-            self.assertIn('facts',json.loads(r.stdout))
+            before = Path(tmp) / "before"
+            before.write_text("")
+            result = subprocess.run(
+                [sys.executable, "-m", "humanizer_metrics.cli", "-", "--before", str(before), "--json"],
+                input="Цена 5 рублей.",
+                text=True,
+                encoding="utf-8",
+                capture_output=True,
+            )
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertIn("facts", json.loads(result.stdout))
 
 if __name__ == '__main__': unittest.main()

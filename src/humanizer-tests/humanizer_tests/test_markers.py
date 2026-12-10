@@ -1,5 +1,5 @@
-#!/usr/bin/env python3
-"""Регресс-тесты метрик. Без pytest: чистые assert, запуск `python scripts/test_markers.py`.
+"""Регресс-тесты метрик. Без pytest: чистые assert, запуск
+`uv run python -m humanizer_tests.test_markers`.
 
 Фиксируют классы ошибок, которые уже случались, чтобы не вернулись:
 - «данные/данных» (data) НЕ должны ловиться как канцелярит «данный» (был ложный
@@ -12,9 +12,6 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from humanizer_metrics import analyze, cleanliness_score, scan_report
 from humanizer_metrics.markers import GENRE_MUTED_BANS, mute_by_genre

@@ -1,16 +1,12 @@
-#!/usr/bin/env python3
 """CLI-сканер: прогоняет текст через детерминированные метрики humanizer-ru.
 
-Использование (из корня скилла; путь: <папка скилла>/scripts/scan.py):
-    uv run python scripts/scan.py path/to/text.txt
-    uv run python scripts/scan.py - <<'EOF'   (текст на stdin)
-    uv run python scripts/scan.py text.txt --json
-
-Без uv достаточно установить зависимости из pyproject.toml и запустить
-`python3 scripts/scan.py` тем же способом.
+Использование из корня скилла:
+    uv run humanizer-ru path/to/text.txt
+    uv run humanizer-ru - <<'EOF'   (текст на stdin)
+    uv run humanizer-ru text.txt --json
 
 Это машинная половина режима «Аудит». Для полного очеловечивания (семантика,
-голос, рерайт) нужен сам скилл — этот сканер только подсвечивает грепабельные
+голос, рерайт) нужен сам скилл: этот сканер только подсвечивает грепабельные
 маркеры и считает метрики, которые LLM не умеет измерять на глаз.
 """
 
@@ -21,25 +17,14 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-
-try:
-    from humanizer_metrics import diff_facts, facts_verdict, scan_report
-    from humanizer_metrics.burstiness import rhythm_verdict
-    from humanizer_metrics.lexical import LEX_MIN_TOKENS
-    from humanizer_metrics.score import LEX_MUTED_GENRES, LEX_THRESHOLD
-    from humanizer_metrics.markers import GENRE_MUTED_BANS, GENRES, marker_verdict
-    from humanizer_metrics.morphology import morph_verdict
-    from humanizer_metrics.repeats import REPEAT_MAX_TOKENS, REPEAT_N
-    from humanizer_metrics.structure import structure_verdict
-except ImportError as exc:
-    print(f"[ошибка] не хватает зависимостей сканера ({exc.name}); балла не будет.\n"
-          "Поставьте их из корня скилла:\n"
-          "  uv sync\n"
-          "  uv run python scripts/scan.py файл.txt\n"
-          "Без uv нужен Python с razdel и pymorphy3 из pyproject.toml.",
-          file=sys.stderr)
-    raise SystemExit(2)
+from . import diff_facts, facts_verdict, scan_report
+from .burstiness import rhythm_verdict
+from .lexical import LEX_MIN_TOKENS
+from .markers import GENRE_MUTED_BANS, GENRES, marker_verdict
+from .morphology import morph_verdict
+from .repeats import REPEAT_MAX_TOKENS, REPEAT_N
+from .score import LEX_MUTED_GENRES, LEX_THRESHOLD
+from .structure import structure_verdict
 
 
 def _read(src: str) -> str:

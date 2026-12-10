@@ -2,6 +2,12 @@ version = 1
 revision = 5
 requires-python = ">=3.15"
 
+[manifest]
+members = [
+    "humanizer-tests",
+    "ru-humanizer",
+]
+
 [[package]]
 name = "dawg2-python"
 version = "0.9.0"
@@ -10,6 +16,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/2d/03/85171ce1e59088237
 wheels = [
     { url = "https://files.pythonhosted.org/packages/84/3b/7fb4c1a8df59cb80f5f7ecb9646280e000f9ba2ccff8710205dc9aa4604f/dawg2_python-0.9.0-py3-none-any.whl", hash = "sha256:4fab6fc097bd176cd783cd8421b757348ea5a460789e53b0f6bb64831380bab5", size = 9331, upload-time = "2025-02-17T13:22:22.858Z" },
 ]
+
+[[package]]
+name = "humanizer-tests"
+version = "0.0.0"
+source = { editable = "src/humanizer-tests" }
+dependencies = [
+    { name = "ru-humanizer" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "ru-humanizer", editable = "." }]
 
 [[package]]
 name = "pymorphy3"
@@ -52,11 +69,19 @@ dependencies = [
     { name = "razdel" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "humanizer-tests" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "pymorphy3", specifier = ">=2.0" },
     { name = "razdel", specifier = ">=0.5" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "humanizer-tests", editable = "src/humanizer-tests" }]
 
 [[package]]
 name = "setuptools"

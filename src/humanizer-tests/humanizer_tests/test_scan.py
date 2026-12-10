@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
 """Смоук-тесты CLI-сканера: краевые случаи и человекочитаемый вывод.
 
-Без pytest: subprocess + assert, запуск `python scripts/test_scan.py`.
-Фиксируют пользовательский контракт scan.py:
+Без pytest: subprocess + assert, запуск
+`uv run python -m humanizer_tests.test_scan`.
+Фиксируют пользовательский контракт humanizer-ru:
 - пустой ввод и не-русский текст не дают бессмысленного отчёта;
 - ошибки файла/кодировки отдаются сообщением, а не трейсбеком;
 - у находок показан номер строки, чтобы маркер можно было найти в тексте.
@@ -18,8 +18,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SCAN = ROOT / "scripts" / "scan.py"
+CLI = [sys.executable, "-m", "humanizer_metrics.cli"]
 
 # Консоль Windows (cp1252, cp1251) не печатает кириллицу и ✓: тест пишет UTF-8.
 for _stream in (sys.stdout, sys.stderr):
@@ -36,7 +35,7 @@ def check(cond: bool, msg: str) -> None:
 
 
 def run(args: list[str], stdin: str | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(SCAN), *args],
+    return subprocess.run([*CLI, *args],
                           input=stdin, capture_output=True, text=True, encoding="utf-8")
 
 
@@ -88,13 +87,13 @@ check(_tech(run(["-", "--json"], stdin="При\u200bвет, как дела?").s
       "невидимый символ внутри текста по-прежнему ловится")
 
 # --- stdin не в UTF-8: та же ошибка, что для файла, а не молчаливые «�» ----
-_cp = subprocess.run([sys.executable, str(SCAN), "-"], input="Привет, как дела?".encode("cp1251"),
+_cp = subprocess.run([*CLI, "-"], input="Привет, как дела?".encode("cp1251"),
                      capture_output=True)
 _err = _cp.stderr.decode("utf-8", "replace")
 check(_cp.returncode == 2 and "не в кодировке UTF-8" in _err and "Traceback" not in _err,
       f"stdin в cp1251: exit 2 и сообщение, получено {_cp.returncode} {_err!r}")
 (_bom_dir / "cp.txt").write_bytes("Привет".encode("cp1251"))
-_cp = subprocess.run([sys.executable, str(SCAN), str(_bom_dir / "cp.txt")], capture_output=True)
+_cp = subprocess.run([*CLI, str(_bom_dir / "cp.txt")], capture_output=True)
 check(_cp.returncode == 2 and "не в кодировке UTF-8" in _cp.stderr.decode("utf-8", "replace"),
       "файл в cp1251: та же ошибка")
 
@@ -178,8 +177,7 @@ check(isinstance(_jb["score"], int) and isinstance(_jb["before"]["score"], int)
       f"«было» в JSON тем же видом, что «стало»: число и полоса, {_jb['before']}")
 
 # --- факт-замок: начало пункта списка и строки разметки не имя ---------------
-sys.path.insert(0, str(SCAN.parent))
-from humanizer_metrics import diff_facts  # noqa: E402
+from humanizer_metrics import diff_facts
 
 _list_before = ("Как готовиться:\n- Повторите основы\n* Говорите спокойно\n1. Логика важнее ответа\n"
                 "2) Возьмите резюме\n**Тема:** перенос сроков\n✅ Готовность\n\nСовет: Не паникуйте.\n"

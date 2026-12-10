@@ -1,6 +1,5 @@
-#!/usr/bin/env python3
 """Регресс-тесты score чистоты. Без pytest: чистые assert, запуск
-`python scripts/test_score.py`.
+`uv run python -m humanizer_tests.test_score`.
 
 Фиксируют калибровку, чтобы будущая правка весов не сломала разделение тихо:
 - AI-текст и человеческий текст уверенно разделяются по score;
@@ -12,11 +11,11 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from importlib.resources import files
 
 from humanizer_metrics import analyze, cleanliness_score
+
+FIXTURES = files("humanizer_tests") / "fixtures"
 
 # Консоль Windows (cp1252, cp1251) не печатает кириллицу и ✓: тест пишет UTF-8.
 for _stream in (sys.stdout, sys.stderr):
@@ -110,7 +109,7 @@ check("хард-баны" not in penalty_reasons(single_yavl),
 # стал 94 [чисто] после сужения бана.
 from humanizer_metrics.markers import scan_hard_bans  # noqa: E402
 
-_FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "roshchin_pastiche.txt"
+_FIXTURE = FIXTURES / "roshchin_pastiche.txt"
 lit = _FIXTURE.read_text(encoding="utf-8")
 lit_bans = {h.marker for h in scan_hard_bans(lit)}
 check("Подводя итог / Таким образом" not in lit_bans,
@@ -202,7 +201,7 @@ for g in ("news", "academic", "legal"):
 check(_lex_pen(_PLAIN, "fiction", tokens=150, mattr=0.999) != [], "в жанре fiction штраф остаётся")
 # Живой текст из настоящего корпуса: сырой ответ Claude без единого повтора
 # штрафуется, повторяющаяся человеческая проза нет.
-_RAW = (Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "business_claude_05.txt").read_text(encoding="utf-8")
+_RAW = (FIXTURES / "business_claude_05.txt").read_text(encoding="utf-8")
 check(analyze(_RAW).lexical.tokens >= LEX_MIN_TOKENS and _lex_pen(_RAW) != [],
       "сырой ответ модели без повторов должен получить штраф за разнообразие")
 _STERILE = " ".join(["Гайка лежала на верстаке. Я взял её и пошёл домой, было поздно и холодно."] * 12)

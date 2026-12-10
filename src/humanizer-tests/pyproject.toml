@@ -1,0 +1,20 @@
+[project]
+name = "humanizer-tests"
+version = "0.0.0"
+description = "Локальные проверки и регресс-тесты проекта humanizer-ru."
+requires-python = ">=3.15"
+dependencies = ["ru-humanizer"]
+
+[project.scripts]
+humanizer-check = "humanizer_tests.__main__:main"
+
+[tool.uv.sources]
+ru-humanizer = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "."
+module-name = "humanizer_tests"
