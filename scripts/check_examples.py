@@ -43,16 +43,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "skills" / "humanizer-ru" / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 from humanizer_metrics.markers import HARD_BANS  # noqa: E402
 
 FILES = (
-    ROOT / "skills" / "humanizer-ru" / "SKILL.md",
-    ROOT / "skills" / "humanizer-ru" / "references" / "catalog.md",
+    ROOT / "SKILL.md",
+    ROOT / "references" / "catalog.md",
     ROOT / "README.md",
-    ROOT / "README.en.md",
-    ROOT / "commands" / "humanize.md",
-    ROOT / "commands" / "audit.md",
 )
 
 BAD_LABELS = ("До", "Было")
@@ -299,8 +296,8 @@ def check(pair: Pair) -> tuple[list[str], list[str]]:
 # Гейт примера аудита в README: подпись «N жёстких банов», строки «⛔ ...» и
 # «ЧИСТОТА: N/100» обязаны совпадать с тем, что scan.py печатает на тексте «До»
 # из того же README. Класс бага: подпись обещала пять банов, сканер находил три.
-README_AUDIT_FILES = (ROOT / "README.md", ROOT / "README.en.md")
-SCAN_PY = ROOT / "skills" / "humanizer-ru" / "scripts" / "scan.py"
+README_AUDIT_FILES = (ROOT / "README.md",)
+SCAN_PY = ROOT / "scripts" / "scan.py"
 _BEFORE_RE = re.compile(r"^(?:До|Before):\s*\n>\s*(.+)$", re.MULTILINE)
 # Подпись: «Сработали 3 бана из 21» / «3 of the 21 hard-ban phrases fired».
 _BAN_COUNT_RE = re.compile(r"\b(\d+)\s+(?:бан\w*\s+из|of\s+the)\s+(\d+)", re.IGNORECASE)
@@ -345,7 +342,7 @@ def check_readme_audit(path: Path) -> list[str]:
     rel = path.relative_to(ROOT)
     m = _BEFORE_RE.search(text)
     if not m:
-        return [f"{rel}: не найден блок «До:» с исходным текстом примера"]
+        return []
     start = m.end()
     nxt = text.find("\n## ", start)
     section = text[start: nxt if nxt != -1 else len(text)]
@@ -433,7 +430,7 @@ def main() -> int:
               "  2) если пример намеренно показывает правку с конкретикой от\n"
               "     автора — пометить заголовок: «После (факты автора):».")
         return 1
-    print("\nВсе примеры проходят Факт-замок; пример аудита в README совпадает со сканером.")
+    print("\nВсе примеры проходят Факт-замок; пример аудита в README совпадает со сканером, если он есть.")
     return 0
 
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "humanizer-ru" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from humanizer_metrics import analyze, cleanliness_score, scan_report
 from humanizer_metrics.markers import GENRE_MUTED_BANS, mute_by_genre
@@ -226,7 +226,7 @@ check(soft_hits("Это не может не радовать жителей.", 
 check(soft_hits("Антитела — это белки.", "Почерк модели") >= 1,
       "определение через длинное тире ловится")
 # Дефис с пробелами печатают и люди: « - это» у 8% живых текстов против 3%
-# у длинного тире (eval/MODERN-SKILL-CHECK.md), поэтому он не маркер.
+# у длинного тире (замеры проекта), поэтому он не маркер.
 check(soft_hits("Антитела - это белки.", "Почерк модели") == 0,
       "определение через дефис с клавиатуры не маркер")
 check(soft_hits("Сине-зелёный цвет, это видно сразу.", "Почерк модели") == 0,
@@ -324,7 +324,7 @@ check(soft_hits("Уроки истории в десятом классе пер
 check(soft_hits("Эта история о том, как мы переезжали в новый офис.", ФМ) == 0,
       "«история о том, как» (события, не тезис) НЕ ловится")
 # Негативы на живой человеческой прозе: до сужения регулярок ловилось всё
-# перечисленное ниже. CONTRIBUTING требует проверки именно на них.
+# перечисленное ниже. Регресс-тесты требуют проверки именно на них.
 check(soft_hits("Мораль проста: не подписывай договор, который не читал. Дальше уже дело техники.", ФМ) == 0,
       "«мораль проста» в середине текста (разговорная связка) НЕ ловится")
 check(soft_hits("В басне мораль проста, а исполнение так себе.", ФМ) == 0,
@@ -411,7 +411,7 @@ check("Артефакты копипасты" in marker_cats("Как показ�
 check("Артефакты копипасты" in marker_cats("Фрагмент [span_1](start_span) остался."),
     "обёртка span_N ловится")
 
-# --- жанровый фильтр (замер на AINL-Eval, см. eval/ainl_calibration.py) ----
+# --- жанровый фильтр (замер на AINL-Eval, см. замеры проекта) ----
 from humanizer_metrics.markers import (GENRE_MUTED_BANS, GENRE_MUTED_CATEGORIES,
                                        mute_by_genre)
 from humanizer_metrics.score import cleanliness_score
@@ -457,7 +457,7 @@ check("Длинное тире" in GENRE_MUTED_BANS["fiction"],
     "в художественном жанре длинное тире не бан")
 
 # Формула «открывает новые X»: вариант с «возможностями» найден шахтой
-# (eval/mine_patterns.py) как самый частый и до v3.16 проходил мимо бана.
+# (замеры проекта) как самый частый и до v3.16 проходил мимо бана.
 for phrase in ("открывает новые возможности", "открывают новые возможности",
                "открывает новые горизонты", "открывает новые перспективы"):
     check(any(h.marker.startswith("Открывает новые") for h in scan_hard_bans(phrase)),

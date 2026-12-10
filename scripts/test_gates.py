@@ -19,8 +19,6 @@ sys.path.insert(0, str(ROOT))
 
 import check_examples as ce  # noqa: E402
 import self_scan as ss  # noqa: E402
-import bump_release as br  # noqa: E402
-import check_live_distribution as cld  # noqa: E402
 from humanizer_metrics.markers import scan_hard_bans  # noqa: E402
 
 failures: list[str] = []
@@ -74,7 +72,7 @@ alias = ce.Pair(path=Path("x.md"), line=1,
 check("алиас сущности не считается новым фактом", not ce.check(alias)[0])
 
 # --- check_examples: разбор разметки --------------------------------------
-sample = ROOT.parent / "skills" / "humanizer-ru" / "references" / "catalog.md"
+sample = ROOT.parent / "references" / "catalog.md"
 pairs = ce.collect_pairs(sample)
 check("пары в каталоге находятся", len(pairs) >= 5, f"найдено {len(pairs)}")
 check("метка «факты автора» распознаётся", any(p.author_facts for p in pairs))
@@ -133,26 +131,6 @@ for _bad in ({}, {"score": {}}, {"score": "34"}, {"score": None}):
     except ValueError:
         check(f"нет балла падает: {_bad}", True)
 
-# --- bump_release: счётчики видят числа сквозь HTML-теги -------------------
-check("счётчик паттернов сквозь <b></b><span>",
-      br.RE_PATTERN_COUNT.findall('<b>54</b><span>признака AI-текста</span>') == ["54"])
-check("счётчик банов сквозь теги",
-      br.RE_BAN_COUNT.findall('<b>20</b><span>жёстких запретов</span>') == ["20"])
-check("обычный текст считается как прежде",
-      br.RE_PATTERN_COUNT.findall("каталог из 64 признаков") == ["64"])
-check("штраф сканера «-27  маркеры: 14» не принимается за размер каталога",
-      br.RE_PATTERN_COUNT.findall("  -27  маркеры: 14 (13.5/100 слов)") == [])
-check("год перед тегом без существительного не ловится",
-      br.RE_PATTERN_COUNT.findall("<b>2026</b><span>год</span>") == [])
-
-# --- bump_release: категории сканера не путаются с категориями каталога ----
-check("«правил в 23 категориях» не считается категориями каталога",
-      br.RE_CATEGORY_COUNT.findall("сканер проверяет 170+ правил в 23 категориях") == [])
-check("«правил в 23 категориях» сверяется с числом категорий сканера",
-      br.RE_SCANNER_CATEGORY_COUNT.findall("сканер проверяет 170+ правил в 23 категориях") == ["23"])
-check("«67 признаков в 16 категориях» по-прежнему каталог",
-      br.RE_CATEGORY_COUNT.findall("67 признаков в 16 категориях") == ["16"])
-
 # --- self_scan: длинное тире в строковых литералах JS ----------------------
 D = "\u2014"
 check("тире в шаблонной строке ловится",
@@ -163,42 +141,6 @@ check("тире в комментарии не ловится",
 check("тире в регулярке не ловится, кавычка внутри класса не ломает разбор",
       ss.js_string_dashes("const r = /[\"" + D + "]/g; const ok = 'да';") == [])
 check("escape \\u2014 в строке не ловится", ss.js_string_dashes('const e = "\\u2014";') == [])
-check("«23 категории быстрого сканера» считаются как категории сканера",
-      br.RE_SCANNER_CATEGORY_COUNT.findall("23 категории быстрого сканера") == ["23"]
-      and br.RE_CATEGORY_COUNT.findall("23 категории быстрого сканера") == [])
-check("категории каталога не путаются со сканерными",
-      br.RE_CATEGORY_COUNT.findall("67 паттернов в 16 категориях") == ["16"])
-check("«21 жёсткий запрет» и «21 запрещённая конструкция» это счётчики банов",
-      br.RE_BAN_COUNT.findall("21 жёсткий запрет, 21 запрещённая конструкция") == ["21", "21"])
-check("китайская витрина: признаки, баны, категории",
-      br.RE_ZH_PATTERN_COUNT.findall("**67 个俄语 AI 特征**") == ["67"]
-      and br.RE_ZH_BAN_COUNT.findall("**21 条硬性禁用结构**") == ["21"]
-      and br.RE_ZH_CATEGORY_COUNT.findall("（分 16 类）") == ["16"])
-
-# --- check_live_distribution: разбор живых страниц без сети ---------------
-check("версия сайта берётся из подвала",
-      cld.parse_site_version('<ul class="foot-meta"><li>humanizer-ru</li><li>v3.20</li><li>MIT</li></ul>') == "3.20")
-check("подвал без версии даёт пустую строку", cld.parse_site_version("<li>MIT</li>") == "")
-check("версия карточки skills.sh из экранированного заголовка SKILL.md",
-      cld.parse_skills_sh_version(r'Tb05,\u003ch1\u003eHumanizer-RU v3.17.0\u003c/h1\u003e') == "3.17.0")
-check("чужая версия Next.js на карточке не принимается за нашу",
-      cld.parse_skills_sh_version('"next":"3.97.75"') == "")
-check("совпадение даёт OK", cld.compare("x", "3.20.0", "3.20.0", True).status == "OK")
-check("расхождение даёт DRIFT", cld.compare("x", "3.20.0", "3.19.2", True).status == "DRIFT")
-
-check("версия PyPI берётся из info.version",
-      cld.parse_pypi_version(b'{"info": {"version": "3.31.5"}}') == "3.31.5")
-_reg = (b'{"servers": ['
-        b'{"server": {"name": "io.github.other/humanizer-ru", "version": "9.9.9"},'
-        b' "_meta": {"io.modelcontextprotocol.registry/official": {"isLatest": true}}},'
-        b'{"server": {"name": "io.github.ilyautov/humanizer-ru", "version": "3.31.4"},'
-        b' "_meta": {"io.modelcontextprotocol.registry/official": {"isLatest": false}}},'
-        b'{"server": {"name": "io.github.ilyautov/humanizer-ru", "version": "3.31.5"},'
-        b' "_meta": {"io.modelcontextprotocol.registry/official": {"isLatest": true}}}]}')
-check("реестр MCP: берётся наша карточка с isLatest, чужая тёзка пропускается",
-      cld.parse_mcp_registry_version(_reg) == "3.31.5")
-check("реестр MCP: нашей карточки нет, версия пустая",
-      cld.parse_mcp_registry_version(b'{"servers": []}') == "")
 
 print("=== test_gates ===")
 if failures:

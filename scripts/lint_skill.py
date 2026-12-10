@@ -24,16 +24,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Пакет метрик живёт ВНУТРИ скилла (едет с установкой), dev-тулы — в корневом scripts/.
-sys.path.insert(0, str(ROOT / "skills" / "humanizer-ru" / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 
 from humanizer_metrics.markers import HARD_BANS, SCANNER, scan_hard_bans
 
-CANON = ROOT / "skills" / "humanizer-ru" / "SKILL.md"
+CANON = ROOT / "SKILL.md"
 # Каталог 54 паттернов и списки маркеров вынесены из SKILL.md в отдельный
 # reference-файл (тонкий промпт не тащит весь каталог в контекст). Паттерны,
 # категории сканера и одобренные примеры «до/после» живут теперь здесь.
-CATALOG = ROOT / "skills" / "humanizer-ru" / "references" / "catalog.md"
-SKILL_DIR = ROOT / "skills" / "humanizer-ru"
+CATALOG = ROOT / "references" / "catalog.md"
+SKILL_DIR = ROOT
 
 EXPECTED_PATTERNS = 67
 EXPECTED_HARD_BANS = 21
@@ -111,10 +111,7 @@ def _approved_examples(text: str) -> list[tuple[int, str]]:
 EM_DASH_PROSE_FILES = (
     CANON,
     CATALOG,
-    ROOT / "commands" / "humanize.md",
-    ROOT / "commands" / "audit.md",
     ROOT / "README.md",
-    ROOT / "README.en.md",
 )
 
 
@@ -126,7 +123,7 @@ def _strip_quoted(line: str) -> str:
 
 
 def check_em_dash_in_prose() -> None:
-    """«—» запрещено в собственной прозе скилла, команд и README, не только в
+    """«—» запрещено в собственной прозе скилла и README, не только в
     одобренных примерах. Пропускаем blockquote-содержимое примеров (Было:/До:
     намеренно плохие; Стало:/После: проверяет check_em_dash_in_examples)."""
     bad: list[str] = []
@@ -242,8 +239,13 @@ _GUARD_MAX_FILES = 50
 
 def check_install_scanners() -> None:
     """Скилл проходит сканеры установки без единого срабатывания (issue #160)."""
+    excluded = {".git", ".venv", "__pycache__", "build", "dist", "wheels",
+                "node_modules", "tests"}
     files = [p for p in sorted(SKILL_DIR.rglob("*"))
-             if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"]
+             if p.is_file()
+             and not any(part in excluded or part.endswith(".egg-info") for part in p.parts)
+             and p.suffix != ".pyc"
+             and not (p.parent == ROOT / "scripts" and p.name != "scan.py")]
     if len(files) > _GUARD_MAX_FILES:
         errors.append(f"в скилле {len(files)} файлов > {_GUARD_MAX_FILES}: сканер установки ругается")
     hits = 0

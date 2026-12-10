@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCAN = ROOT / "skills" / "humanizer-ru" / "scripts" / "scan.py"
+SCAN = ROOT / "scripts" / "scan.py"
 
 # Консоль Windows (cp1252, cp1251) не печатает кириллицу и ✓: тест пишет UTF-8.
 for _stream in (sys.stdout, sys.stderr):

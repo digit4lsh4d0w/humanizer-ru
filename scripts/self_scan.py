@@ -2,14 +2,12 @@
 """Self-scan: скилл прогоняет собственную витрину через свои же правила.
 
 lint_skill.py проверяет только одобренные примеры («Стало:»/«После:»). Но
-пользователь сначала читает README и сайт, а уже потом SKILL.md. Если в нашей
+пользователь сначала читает README, а уже потом SKILL.md. Если в нашей
 собственной прозе живёт «является», «в современном мире» или длинное тире —
 скилл теряет право требовать этого от других. Гейт закрывает именно эту дыру:
 витрина проверяется тем же движком HARD BANS, что и чужой текст.
 
-Что проверяется: README.md, страницы сайта в docs/, SKILL.md, каталог
-паттернов, команды, попап и README Chrome-расширения. Отдельно: строковые
-литералы docs/*.js, docs/*.ts и extension/*.js на длинное тире.
+Что проверяется: README.md, SKILL.md, edit-log.md и все файлы references/.
 
 Что вырезается перед проверкой (это цитаты, а не наша речь):
   * блоки кода, инлайн-код, HTML-теги, script/style;
@@ -35,43 +33,24 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "skills" / "humanizer-ru" / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 
 from humanizer_metrics.markers import scan_hard_bans  # noqa: E402
 
 TARGETS = [
     ROOT / "README.md",
-    ROOT / "skills" / "humanizer-ru" / "SKILL.md",
-    ROOT / "skills" / "humanizer-ru" / "references" / "catalog.md",
-    ROOT / "CONTRIBUTING.md",
-    ROOT / "SECURITY.md",
-    ROOT / "CONTRIBUTORS.md",
-    ROOT / "PRIVACY_POLICY.md",
-    ROOT / "SOURCES.md",
-    ROOT / "eval" / "README.md",
-    ROOT / "commands" / "humanize.md",
-    ROOT / "commands" / "audit.md",
-    *sorted((ROOT / "docs").glob("*.html")),
-    # Chrome-расширение: интерфейс и текст карточки Web Store.
-    ROOT / "extension" / "popup.html",
-    ROOT / "extension" / "README.md",
+    ROOT / "SKILL.md",
+    ROOT / "edit-log.md",
+    ROOT / "references" / "catalog.md",
 ]
 
 ALLOW_MARK = "self-scan: ok"
 
-# Строковые литералы скриптов сайта и расширения: они попадают на экран
-# (подсказки, вердикты, отчёт), а HTML-гейт их не видит. Здесь не HARD BANS
-# целиком, а только длинное тире: оно чаще всего пролезает в шаблонные
-# строки вроде «${name} [тире] до N баллов». Комментарии и регулярные
+# Строковые литералы скриптов: они попадают на экран, а markdown-гейт их не видит.
+# Здесь не HARD BANS целиком, а только длинное тире. Комментарии и регулярные
 # выражения не проверяются: это не текст для читателя. Данные-примеры с тире
-# пишутся escape-последовательностью \u2014, как EXAMPLE в popup.js.
-# scan-rules.js не проверяется: его генерирует export_web_rules.py из правил
-# сканера, имена правил с тире интерфейс показывает через ruleName().
-JS_TARGETS = [
-    *sorted(p for p in (ROOT / "docs").glob("*.js") if p.name != "scan-rules.js"),
-    *sorted((ROOT / "docs").glob("*.ts")),
-    *sorted((ROOT / "extension").glob("*.js")),
-]
+# пишутся escape-последовательностью \u2014.
+JS_TARGETS: list[Path] = []
 EM_DASH = "\u2014"
 
 # После этих символов «/» начинает регулярное выражение, а не деление.

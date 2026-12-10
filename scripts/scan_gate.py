@@ -3,7 +3,7 @@
 
 Основа GitHub Action в корне репозитория (action.yml), годится и локально:
 
-    python scripts/scan_gate.py --files "docs/**/*.md README.md" --min-score 60
+    python scripts/scan_gate.py --files "**/*.md README.md" --min-score 60
     python scripts/scan_gate.py --files "*.md" --genre academic
 
 Маски раскрываются относительно текущей папки, ** обходит подпапки, но не
@@ -23,14 +23,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "skills" / "humanizer-ru" / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 
 try:
     from humanizer_metrics import NON_RUSSIAN_SHARE, cyrillic_share, scan_report
     from humanizer_metrics.markers import GENRES
 except ImportError as exc:
     print(f"[ошибка] не хватает зависимостей сканера ({exc.name}).\n"
-          "Поставьте один раз: pip install -r requirements.txt", file=sys.stderr)
+          "Поставьте один раз: uv sync", file=sys.stderr)
     raise SystemExit(2)
 
 # Папки, куда маска не заходит: зависимости, окружения и сборка не текст автора.

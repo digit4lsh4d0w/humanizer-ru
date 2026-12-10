@@ -80,7 +80,7 @@ check(r.returncode == 1 and "skipped" not in r.stdout,
 
 # Английский файл отсеивается до анализа: scan_report для него не зовётся.
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "skills" / "humanizer-ru" / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 import scan_gate as _gate_mod  # noqa: E402
 
 _calls: list[str] = []

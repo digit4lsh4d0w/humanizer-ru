@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "humanizer-ru" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from humanizer_metrics import analyze, cleanliness_score
 
@@ -103,16 +103,14 @@ check("хард-баны" not in penalty_reasons(single_yavl),
 
 
 # --- фикстура: художественная проза не должна ложно штрафоваться -----------
-# roshchin_pastiche.txt — стилизация под Толстого (провенанс неизвестен, см.
-# eval/corpus/ATTRIBUTION.md). Стресс-кейс ложных срабатываний строкового
-# детектора: омоним «таким образом, что» (образ действия, НЕ вводный вывод) и
-# литературное тире. Умные метрики (рваный ритм, разные по длине абзацы) обязаны
-# читать текст как человеческий. Был 82 [правка] из-за ложного бана на омониме,
+# roshchin_pastiche.txt — стилизация под Толстого. Стресс-кейс ложных
+# срабатываний строкового детектора: омоним «таким образом, что» (образ
+# действия, НЕ вводный вывод) и литературное тире. Умные метрики (рваный
+# ритм, разные по длине абзацы) обязаны читать текст как человеческий. Был 82 [правка] из-за ложного бана на омониме,
 # стал 94 [чисто] после сужения бана.
 from humanizer_metrics.markers import scan_hard_bans  # noqa: E402
 
-_FIXTURE = (Path(__file__).resolve().parent.parent
-            / "eval" / "corpus" / "literary" / "roshchin_pastiche.txt")
+_FIXTURE = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "roshchin_pastiche.txt"
 lit = _FIXTURE.read_text(encoding="utf-8")
 lit_bans = {h.marker for h in scan_hard_bans(lit)}
 check("Подводя итог / Таким образом" not in lit_bans,
@@ -128,7 +126,7 @@ check("ровные абзацы" not in penalty_reasons(lit),
 
 # Рваная медитативность (каталог #49): цепочка обрывков штрафуется, диалог,
 # восклицания и списки нет. Порог откалиброван на 400 постах Пикабу
-# (eval/OVERCORRECTION_CHECK.md).
+# (замеры проекта).
 _STACCATO = ("Короткие. Точные. Отдельные. Рефлексивные. Так работает хороший текст, "
              "и мы это знаем давно, потому что проверяли на практике не раз.")
 _DIALOG = ("- Да. - Нет. - Может быть. Он ушёл домой и долго думал о разговоре, "
@@ -144,7 +142,7 @@ check(analyze("- Да\n- Нет\n- Может\n").rhythm.staccato_runs == 0, "п
 check(analyze(lit).rhythm.staccato_runs == 0, "живая проза не должна давать цепочек обрывков")
 
 
-# Современный слоп (eval/MODERN-SLOP.md): ни одного старого бана, а полоса была
+# Современный слоп (замеры проекта): ни одного старого бана, а полоса была
 # «чисто». Собран из оборотов постов Claude Haiku (корпус gen_modern_slop.py).
 _MODERN = ("**Режим — ваш друг.** Включайте работу в одно время, заканчивайте в одно.\n\n"
            "Первые сотрудники — это архитекторы вашей культуры. Это не просто наём, "
@@ -166,7 +164,7 @@ check(not any(r.startswith("почерк модели") for r, _ in cleanliness_
       "в жанре news почерк модели не штрафуется")
 
 
-# Лексическое разнообразие (lexical.py, eval/MODERN-SLOP.md). Токенизация
+# Лексическое разнообразие (lexical.py, замеры проекта). Токенизация
 # зафиксирована: браузер повторяет её байт в байт, и тихая правка регулярки
 # здесь разошлась бы с сайтом.
 from dataclasses import replace as _replace  # noqa: E402
@@ -204,14 +202,14 @@ for g in ("news", "academic", "legal"):
 check(_lex_pen(_PLAIN, "fiction", tokens=150, mattr=0.999) != [], "в жанре fiction штраф остаётся")
 # Живой текст из настоящего корпуса: сырой ответ Claude без единого повтора
 # штрафуется, повторяющаяся человеческая проза нет.
-_RAW = (Path(__file__).resolve().parent.parent / "eval" / "corpus" / "raw" / "business_claude_05.txt").read_text(encoding="utf-8")
+_RAW = (Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "business_claude_05.txt").read_text(encoding="utf-8")
 check(analyze(_RAW).lexical.tokens >= LEX_MIN_TOKENS and _lex_pen(_RAW) != [],
       "сырой ответ модели без повторов должен получить штраф за разнообразие")
 _STERILE = " ".join(["Гайка лежала на верстаке. Я взял её и пошёл домой, было поздно и холодно."] * 12)
 check(_lex_pen(_STERILE) == [], "текст с повторами штрафа за разнообразие не получает")
 
 
-# Повтор фразы между абзацами (repeats.py, eval/MODERN-SLOP.md). Заметка без
+# Повтор фразы между абзацами (repeats.py, замеры проекта). Заметка без
 # штрафа: потолок пользы штрафа на корпусе ниже, чем ущерб людям. Токенизация
 # повторена в браузере дословно, поэтому правила здесь зафиксированы.
 from humanizer_metrics.repeats import (REPEAT_MAX_TOKENS, REPEAT_MIN_PHRASES,  # noqa: E402
